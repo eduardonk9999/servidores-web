@@ -1,0 +1,35 @@
+# Lab de load balancer com Apache: httpd na frente de 3 "whoami"
+# (mesmo cenário do lab nginx, pra comparar os dois lado a lado).
+#
+# Subir:   docker compose up -d
+# Testar:  for i in $(seq 1 6); do curl -s localhost:8081 | grep Hostname; done
+#          -> hostnames alternando entre os 3 containers
+# Painel:  curl localhost:8081/balancer-manager   (exclusivo do Apache)
+# Derrubar um backend:  docker compose stop app2
+# Limpar:  docker compose down
+#
+# Porta 8081 pra poder rodar junto com o lab nginx (8080).
+
+services:
+  apache:
+    image: httpd:2.4-alpine
+    ports:
+      - "8081:80"
+    volumes:
+      - ./lb-lab.conf:/usr/local/apache2/conf/httpd.conf:ro
+    depends_on:
+      - app1
+      - app2
+      - app3
+
+  app1:
+    image: traefik/whoami
+    command: --port=8000
+
+  app2:
+    image: traefik/whoami
+    command: --port=8000
+
+  app3:
+    image: traefik/whoami
+    command: --port=8000

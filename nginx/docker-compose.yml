@@ -1,0 +1,36 @@
+# Lab de load balancer: nginx na frente de 3 backends "whoami"
+# (cada um responde com seu próprio hostname, então dá pra VER
+# o balanceamento acontecendo).
+#
+# Subir:   docker compose up -d
+# Testar:  for i in $(seq 1 6); do curl -s localhost:8080 | grep Hostname; done
+#          -> os hostnames devem alternar entre os 3 containers
+# Derrubar um backend e ver o pool reagir:
+#          docker compose stop app2
+# Limpar:  docker compose down
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      # lb-lab.conf é gerado a partir do 03-load-balancer.conf
+      # (ajuste server_name pra localhost e aponte pros services)
+      - ./lb-lab.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app1
+      - app2
+      - app3
+
+  app1:
+    image: traefik/whoami
+    command: --port=8000
+
+  app2:
+    image: traefik/whoami
+    command: --port=8000
+
+  app3:
+    image: traefik/whoami
+    command: --port=8000
